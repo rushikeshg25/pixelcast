@@ -2,9 +2,12 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"fmt"
+	"image"
 	"os"
+	"os/signal"
 
 	"github.com/rushikeshg25/pixelcast/internal/imgio"
 	"github.com/rushikeshg25/pixelcast/internal/render"
@@ -41,11 +44,48 @@ func main2() error {
 }
 
 func run(path string, opts options) error {
+	if imgio.IsGIF(path) {
+		return playGIF(path, opts)
+	}
 	img, err := imgio.Load(path)
 	if err != nil {
 		return err
 	}
+	fmt.Print(toBlocks(img, opts))
+	return nil
+}
 
+// playGIF animates a GIF on the alternate screen until the user interrupts it
+// (Ctrl-C). Single-frame GIFs fall through to a one-shot static render.
+func playGIF(path string, opts options) error {
+	gifFrames, err := imgio.LoadGIF(path)
+	if err != nil {
+		return err
+	}
+	if len(gifFrames) <= 1 {
+		if len(gifFrames) == 1 {
+			fmt.Print(toBlocks(gifFrames[0].Image, opts))
+		}
+		return nil
+	}
+
+	frames := make([]render.AnimFrame, len(gifFrames))
+	for i, gf := range gifFrames {
+		frames[i] = render.AnimFrame{Body: toBlocks(gf.Image, opts), Delay: gf.Delay}
+	}
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+
+	restore := term.Enter(os.Stdout)
+	defer restore()
+
+	return render.Animate(ctx, os.Stdout, frames)
+}
+
+// toBlocks resizes img to the target canvas (honoring overrides and --stretch)
+// and renders it to a half-block string.
+func toBlocks(img image.Image, opts options) string {
 	cols, rows := term.Size()
 	if opts.width > 0 {
 		cols = opts.width
@@ -59,8 +99,5 @@ func run(path string, opts options) error {
 	if !opts.stretch {
 		w, h = render.Fit(img.Bounds().Dx(), img.Bounds().Dy(), pxW, pxH)
 	}
-
-	scaled := render.Resize(img, w, h)
-	fmt.Print(render.Blocks(scaled))
-	return nil
+	return render.Blocks(render.Resize(img, w, h))
 }
