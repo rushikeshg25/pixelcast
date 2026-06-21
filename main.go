@@ -19,6 +19,7 @@ type options struct {
 	height  int  // override terminal rows (0 = auto)
 	stretch bool // fill the canvas, ignoring aspect ratio
 	once    bool // render only the first frame of a GIF
+	noColor bool // ASCII luminance output instead of truecolor blocks
 }
 
 func main() {
@@ -35,6 +36,7 @@ func main2() error {
 	fs.IntVar(&opts.height, "height", 0, "output height in cells (0 = terminal height)")
 	fs.BoolVar(&opts.stretch, "stretch", false, "fill the canvas, ignoring aspect ratio")
 	fs.BoolVar(&opts.once, "once", false, "render only the first frame of a GIF")
+	fs.BoolVar(&opts.noColor, "no-color", false, "ASCII luminance output instead of truecolor")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return err
 	}
@@ -96,10 +98,19 @@ func toBlocks(img image.Image, opts options) string {
 		rows = opts.height
 	}
 
+	// Half-blocks pack two pixels per row; ASCII uses one pixel per row.
 	pxW, pxH := render.Canvas(cols, rows)
+	if opts.noColor {
+		pxH = rows
+	}
 	w, h := pxW, pxH
 	if !opts.stretch {
 		w, h = render.Fit(img.Bounds().Dx(), img.Bounds().Dy(), pxW, pxH)
 	}
-	return render.Blocks(render.Resize(img, w, h))
+
+	scaled := render.Resize(img, w, h)
+	if opts.noColor {
+		return render.ASCII(scaled)
+	}
+	return render.Blocks(scaled)
 }
