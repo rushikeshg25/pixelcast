@@ -2,6 +2,7 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"os"
 
@@ -10,25 +11,47 @@ import (
 	"github.com/rushikeshg25/pixelcast/internal/term"
 )
 
+type options struct {
+	width  int // override terminal columns (0 = auto)
+	height int // override terminal rows (0 = auto)
+}
+
 func main() {
-	if err := run(os.Args[1:]); err != nil {
+	if err := main2(); err != nil {
 		fmt.Fprintln(os.Stderr, "pixelcast:", err)
 		os.Exit(1)
 	}
 }
 
-func run(args []string) error {
-	if len(args) != 1 {
-		return fmt.Errorf("usage: pixelcast <image>")
+func main2() error {
+	var opts options
+	fs := flag.NewFlagSet("pixelcast", flag.ContinueOnError)
+	fs.IntVar(&opts.width, "width", 0, "output width in cells (0 = terminal width)")
+	fs.IntVar(&opts.height, "height", 0, "output height in cells (0 = terminal height)")
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		return err
 	}
-	path := args[0]
+	if fs.NArg() != 1 {
+		fs.Usage()
+		return fmt.Errorf("expected exactly one image path")
+	}
+	return run(fs.Arg(0), opts)
+}
 
+func run(path string, opts options) error {
 	img, err := imgio.Load(path)
 	if err != nil {
 		return err
 	}
 
 	cols, rows := term.Size()
+	if opts.width > 0 {
+		cols = opts.width
+	}
+	if opts.height > 0 {
+		rows = opts.height
+	}
+
 	pxW, pxH := render.Canvas(cols, rows)
 	w, h := render.Fit(img.Bounds().Dx(), img.Bounds().Dy(), pxW, pxH)
 
