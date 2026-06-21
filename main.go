@@ -12,8 +12,9 @@ import (
 )
 
 type options struct {
-	width  int // override terminal columns (0 = auto)
-	height int // override terminal rows (0 = auto)
+	width   int  // override terminal columns (0 = auto)
+	height  int  // override terminal rows (0 = auto)
+	stretch bool // fill the canvas, ignoring aspect ratio
 }
 
 func main() {
@@ -28,6 +29,7 @@ func main2() error {
 	fs := flag.NewFlagSet("pixelcast", flag.ContinueOnError)
 	fs.IntVar(&opts.width, "width", 0, "output width in cells (0 = terminal width)")
 	fs.IntVar(&opts.height, "height", 0, "output height in cells (0 = terminal height)")
+	fs.BoolVar(&opts.stretch, "stretch", false, "fill the canvas, ignoring aspect ratio")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return err
 	}
@@ -53,7 +55,10 @@ func run(path string, opts options) error {
 	}
 
 	pxW, pxH := render.Canvas(cols, rows)
-	w, h := render.Fit(img.Bounds().Dx(), img.Bounds().Dy(), pxW, pxH)
+	w, h := pxW, pxH
+	if !opts.stretch {
+		w, h = render.Fit(img.Bounds().Dx(), img.Bounds().Dy(), pxW, pxH)
+	}
 
 	scaled := render.Resize(img, w, h)
 	fmt.Print(render.Blocks(scaled))
