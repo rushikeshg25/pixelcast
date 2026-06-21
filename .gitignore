@@ -1,0 +1,13 @@
+# Binaries
+/pixelcast
+/bin/
+*.exe
+*.out
+
+# Test artifacts
+*.test
+coverage.out
+
+# OS / editor cruft
+.DS_Store
+*.swp
