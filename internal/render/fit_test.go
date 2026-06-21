@@ -11,9 +11,9 @@ func TestCanvas(t *testing.T) {
 
 func TestFitPreservesAspectAndEvenHeight(t *testing.T) {
 	tests := []struct {
-		name                   string
-		srcW, srcH, pxW, pxH   int
-		wantW, wantH           int
+		name                 string
+		srcW, srcH, pxW, pxH int
+		wantW, wantH         int
 	}{
 		{"wide image limited by width", 200, 100, 80, 200, 80, 40},
 		{"tall image limited by height", 100, 400, 200, 80, 20, 80},
