@@ -21,10 +21,12 @@ func Load(path string) (image.Image, error) {
 	}
 	defer f.Close()
 
-	img, format, err := image.Decode(f)
+	img, _, err := image.Decode(f)
 	if err != nil {
+		if err == image.ErrFormat {
+			return nil, fmt.Errorf("%s: unsupported image format (want png, jpeg, or gif)", path)
+		}
 		return nil, fmt.Errorf("decode %s: %w", path, err)
 	}
-	_ = format
 	return img, nil
 }

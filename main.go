@@ -14,6 +14,10 @@ import (
 	"github.com/rushikeshg25/pixelcast/internal/term"
 )
 
+// version is the build version, overridable at link time with
+// -ldflags "-X main.version=...".
+var version = "dev"
+
 type options struct {
 	width   int  // override terminal columns (0 = auto)
 	height  int  // override terminal rows (0 = auto)
@@ -31,7 +35,13 @@ func main() {
 
 func main2() error {
 	var opts options
+	var showVersion bool
 	fs := flag.NewFlagSet("pixelcast", flag.ContinueOnError)
+	fs.Usage = func() {
+		fmt.Fprintf(os.Stderr, "usage: pixelcast [flags] <image|gif>\n\nflags:\n")
+		fs.PrintDefaults()
+	}
+	fs.BoolVar(&showVersion, "version", false, "print version and exit")
 	fs.IntVar(&opts.width, "width", 0, "output width in cells (0 = terminal width)")
 	fs.IntVar(&opts.height, "height", 0, "output height in cells (0 = terminal height)")
 	fs.BoolVar(&opts.stretch, "stretch", false, "fill the canvas, ignoring aspect ratio")
@@ -40,9 +50,13 @@ func main2() error {
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return err
 	}
+	if showVersion {
+		fmt.Println("pixelcast", version)
+		return nil
+	}
 	if fs.NArg() != 1 {
 		fs.Usage()
-		return fmt.Errorf("expected exactly one image path")
+		return fmt.Errorf("expected exactly one image path, got %d", fs.NArg())
 	}
 	return run(fs.Arg(0), opts)
 }
